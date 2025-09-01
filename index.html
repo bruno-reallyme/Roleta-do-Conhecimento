@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Roleta do Conhecimento — Versão Melhorada</title>
+    <style>
+        :root {
+            --bg: #0f1724; /* dark blue/near black */
+            --card: #0b1220;
+            --accent: #ffd166;
+            --muted: #9aa5b1;
+            --glass: rgba(255, 255, 255, 0.04);
+            --player-color-bg: var(--bg);
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            font-family: Inter, system-ui, Arial;
+            background: linear-gradient(180deg, var(--player-color-bg), #07101a);
+            color: #e6eef6;
+            margin: 0;
+            padding: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            transition: background 1.5s ease;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            margin: 24px;
+            background: linear-gradient(180deg, var(--card), #081021);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 40px rgba(2, 6, 23, 0.7)
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px
+        }
+
+        h1 {
+            margin: 0;
+            color: var(--accent)
+        }
+
+        .top-right {
+            color: var(--muted);
+            font-size: 0.95rem
+        }
+
+        .flex {
+            display: flex;
+            gap: 16px
+        }
+
+        .card {
+            background: var(--glass);
+            padding: 18px;
+            border-radius: 12px
+        }
+
+        #tela-cadastro {
+            display: flex;
+            gap: 18px;
+            align-items: flex-start
+        }
+
+        .cadastro-col {
+            flex: 1
+        }
+
+        label {
+            display: block;
+            font-size: 0.9rem;
+            color: var(--muted);
+            margin-bottom: 6px
+        }
+
+        input[type=text] {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: transparent;
+            color: inherit
+        }
+
+        select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: #0f1724;
+            color: inherit;
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            cursor: pointer;
+        }
+
+        .color-row {
+            display: flex;
+            gap: 10px;
+            align-items: center
+        }
+
+        .color-swatch {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            border: 2px solid rgba(255, 255, 255, 0.06)
+        }
+
+        button {
+            background: linear-gradient(180deg, var(--accent), #ffbf4d);
+            color: #07202a;
+            font-weight: 700;
+            padding: 12px 18px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer
+        }
+
+        button.ghost {
+            background: transparent;
+            color: var(--accent);
+            border: 1px solid rgba(255, 255, 255, 0.04)
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed
+        }
+
+        /* Jogo */
+        .game-top {
+            display: flex;
+            gap: 20px;
+            margin-top: 20px
+        }
+
+        .roleta-container {
+            width: 360px;
+            min-width: 360px;
+            display: flex;
+            flex-direction: column;
+            align-items: center
+        }
+
+        #roleta {
+            width: 320px;
+            height: 320px;
+            border-radius: 50%;
+            border: 12px solid rgba(255, 255, 255, 0.04);
+            transition: transform 4s cubic-bezier(.2, .9, .2, 1);
+            background: conic-gradient(
+                #1f8a70 0 12.5%,
+                #f45d01 12.5% 25%,
+                #d7263d 25% 37.5%,
+                #5b8c5a 37.5% 50%,
+                #45326a 50% 62.5%,
+                #2d6cdf 62.5% 75%,
+                #ffb86b 75% 87.5%,
+                #3b3f47 87.5% 100%
+            );
+            box-shadow: inset 0 -30px 80px rgba(0, 0, 0, 0.6)
+        }
+
+        .pointer {
+            width: 0;
+            height: 0;
+            border-left: 18px solid transparent;
+            border-right: 18px solid transparent;
+            border-top: 36px solid var(--accent);
+            margin-top: -6px
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            align-items: center
+        }
+
+        #placar-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+        }
+
+        #placar-table th, #placar-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        #placar-table thead {
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        #placar-table tbody tr.active-player {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        #placar-table tbody tr:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .money {
+            font-weight: 800;
+            color: #b8ffd6;
+        }
+        
+        .player-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .player-swatch {
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 0, 0, 0.3);
+        }
+
+        #turn-info {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--accent)
+        }
+
+        /* Pergunta */
+        .pergunta-area {
+            margin-top: 18px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent);
+            padding: 14px;
+            border-radius: 12px
+        }
+
+        #timer {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: #ffcccb;
+            min-width: 80px;
+            text-align: right;
+        }
+
+        .respostas {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+
+        .respostas button {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.03);
+            color: inherit;
+            min-width: 150px;
+        }
+
+        .small {
+            font-size: 0.85rem;
+            color: var(--muted)
+        }
+
+        footer {
+            margin-top: 18px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.85rem
+        }
+
+        #tela-resultado {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            padding: 24px;
+        }
+
+        #tela-resultado h2 {
+            font-size: 2.5rem;
+            color: var(--accent);
+        }
+
+        #tela-resultado h3 {
+            font-size: 1.8rem;
+            color: #b8ffd6;
+            margin-top: 10px;
+        }
+
+        @media(max-width:980px) {
+            .game-top {
+                flex-direction: column;
+                align-items: center
+            }
+
+            .roleta-container {
+                min-width: unset
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Roleta do Conhecimento</h1>
+            <div class="top-right">Experiência de Entretenimento & Educativa — Criada por Bruno Reallyme</div>
+        </header>
+        
+        <div style="flex:1">
+            <div class="small">Placar</div>
+            <div id="placar-container" style="margin-top:8px">
+                <table id="placar-table">
+                    <thead>
+                        <tr>
+                            <th>Jogador</th>
+                            <th>Pontos</th>
+                            <th>Jogadas</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div id="turn-info" style="margin-top:8px;"></div>
+        </div>
+
+        <section class="card" id="tela-cadastro">
+            <div class="cadastro-col">
+                <label>Quantidade de jogadores (1-4)</label>
+                <select id="qtd-jogadores">
+                    <option value="1">1</option>
+                    <option value="2" selected>2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                </select>
+
+                <div id="lista-jogadores" style="margin-top:12px"></div>
+
+                <div style="margin-top:12px" class="small">Escolha uma cor para cada jogador (aparece no placar). A
+                    narração usa voz feminina se disponível.
+                </div>
+                <div style="margin-top:12px">
+                    <button onclick="iniciarJogo()">Iniciar Jogo</button>
+                    <button class="ghost" onclick="playIntro()">Ouvir regras</button>
+                </div>
+            </div>
+        </section>
+
+        <section class="game-top" style="display:none;" id="game-container">
+            <div class="roleta-container card">
+                <div id="roleta" aria-hidden="true"></div>
+                <div class="pointer" aria-hidden="true"></div>
+                <div style="margin-top:10px" class="controls">
+                    <button id="girar-btn" onclick="girarRoleta()">Girar Roleta!</button>
+                    <div class="small">Resultado: <span id="resultado-setor">—</span></div>
+                </div>
+            </div>
+
+            <div style="flex:1">
+                <div class="card">
+                    <div style="display:flex; justify-content:space-between; align-items:center">
+                        <div>
+                            <div class="small">Vez de</div>
+                            <div id="jogador-atual-nome" style="font-weight:900; font-size:1.2rem">—</div>
+                        </div>
+                        <div style="text-align:right">
+                            <div class="small">Tempo</div>
+                            <div id="timer">01:00</div>
+                        </div>
+                    </div>
+
+                    <div id="pergunta-area" class="pergunta-area" style="display:none">
+                        <div style="display:flex; justify-content:space-between; align-items:center">
+                            <div>
+                                <div id="categoria-pergunta" class="small">Categoria</div>
+                                <div id="pergunta-texto" style="margin-top:8px; font-weight:700"></div>
+                            </div>
+                            <div style="min-width:120px; text-align:right">
+                                <div class="small">Valor do setor</div>
+                                <div id="valor-setor" style="font-weight:900; font-size:1.1rem">R$ 0</div>
+                            </div>
+                        </div>
+
+                        <div class="respostas" style="margin-top:12px" id="resposta-area"></div>
+
+                        <div style="display:flex; gap:8px; margin-top:12px">
+                            <button class="ghost" onclick="passarVez()">Passar vez</button>
+                            <button onclick="ouvirPergunta()" class="ghost">Ouvir pergunta</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="card" id="tela-resultado" style="display: none;">
+            <h2>Fim de Jogo!</h2>
+            <h3 id="vencedor-nome"></h3>
+            <p id="vencedor-pontos"></p>
+            <div style="margin-top: 24px; display: flex; gap: 12px;">
+                <button onclick="resetGame()">Reiniciar Jogo</button>
+                <button class="ghost" onclick="gerarCertificadoPDF()">Baixar Certificado de Mérito</button>
+            </div>
+        </section>
+
+        <footer>
+            Regras: o jogo tem 5 rodadas. Vence quem tiver mais dinheiro no fim. Se perder tudo, o jogador fica 2 rodadas
+            sem jogar.
+        </footer>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <script>
+        // --- Dados iniciais ---
+        const setores = [
+            {label: 'R$ 500', value: 500},
+            {label: 'R$ 1000', value: 1000},
+            {label: 'R$ 1500', value: 1500},
+            {label: 'R$ 2000', value: 2000},
+            {label: 'R$ 2500', value: 2500},
+            {label: 'R$ 3000', value: 3000},
+            {label: 'Perde Tudo', value: 'loseAll'},
+            {label: 'Passa Vez', value: 'pass'}
+        ];
+
+        const categoriasBase = {
+            'Geral': [
+                {p: 'Qual é o maior planeta do Sistema Solar?', r: ['Júpiter', 'Saturno', 'Vênus'], c: 'Júpiter'},
+                {p: 'Quantos estados tem o Brasil?', r: ['27', '26', '25'], c: '27'},
+                {p: 'Quem descobriu a gravidade?', r: ['Isaac Newton', 'Albert Einstein', 'Galileu Galilei'], c: 'Isaac Newton'},
+                {p: 'Qual a unidade de medida de energia?', r: ['Joule', 'Volt', 'Ampere'], c: 'Joule'},
+                {p: 'Qual é a capital da Austrália?', r: ['Camberra', 'Sydney', 'Melbourne'], c: 'Camberra'},
+                {p: 'Qual é o animal mais rápido do mundo?', r: ['Guepardo', 'Falcão-peregrino', 'Cavalo'], c: 'Falcão-peregrino'},
+                {p: 'Quem pintou o famoso quadro "A Noite Estrelada"?', r: ['Vincent van Gogh', 'Pablo Picasso', 'Leonardo da Vinci'], c: 'Vincent van Gogh'},
+                {p: 'Qual o metal mais abundante na crosta terrestre?', r: ['Ferro', 'Alumínio', 'Ouro'], c: 'Alumínio'},
+                {p: 'Quantos anos tem um século?', r: ['100 anos', '50 anos', '10 anos'], c: '100 anos'},
+                {p: 'Quem foi o primeiro homem a pisar na Lua?', r: ['Neil Armstrong', 'Yuri Gagarin', 'Buzz Aldrin'], c: 'Neil Armstrong'}
+            ],
+            'História': [
+                {p: 'Em que ano chegou Pedro Álvares Cabral ao Brasil?', r: ['1500', '1492', '1520'], c: '1500'},
+                {p: 'Quem foi o primeiro imperador do Brasil?', r: ['Pedro I', 'Pedro II', 'Getúlio Vargas'], c: 'Pedro I'},
+                {p: 'Qual evento iniciou a Primeira Guerra Mundial?', r: ['Assassinato de Francisco Ferdinando', 'Ataque a Pearl Harbor', 'Queda do Muro de Berlim'], c: 'Assassinato de Francisco Ferdinando'},
+                {p: 'Em que ano a República foi proclamada no Brasil?', r: ['1889', '1822', '1930'], c: '1889'},
+                {p: 'Qual foi o nome do famoso navio que afundou em 1912?', r: ['Titanic', 'Queen Mary', 'Lusitania'], c: 'Titanic'},
+                {p: 'Quem foi o líder da Revolução Cubana?', r: ['Fidel Castro', 'Che Guevara', 'Simon Bolívar'], c: 'Fidel Castro'},
+                {p: 'Qual império foi governado por Cleópatra VII?', r: ['Egito', 'Roma', 'Grécia'], c: 'Egito'},
+                {p: 'Quando ocorreu a Queda do Muro de Berlim?', r: ['1989', '1991', '1945'], c: '1989'},
+                {p: 'Quem foi o primeiro presidente do Brasil?', r: ['Deodoro da Fonseca', 'Floriano Peixoto', 'Prudente de Morais'], c: 'Deodoro da Fonseca'}
+            ],
+            'Ciências': [
+                {p: 'Qual a fórmula da água?', r: ['H2O', 'CO2', 'O2'], c: 'H2O'},
+                {p: 'Qual órgão humano bombeia sangue?', r: ['Coração', 'Pulmão', 'Fígado'], c: 'Coração'},
+                {p: 'Qual gás as plantas absorvem para a fotossíntese?', r: ['Dióxido de carbono', 'Oxigênio', 'Nitrogênio'], c: 'Dióxido de carbono'},
+                {p: 'Qual é o planeta mais próximo do Sol?', r: ['Mercúrio', 'Vênus', 'Marte'], c: 'Mercúrio'},
+                {p: 'Qual a sigla para o ácido desoxirribonucleico?', r: ['DNA', 'RNA', 'ATP'], c: 'DNA'},
+                {p: 'O que estuda a zoologia?', r: ['Animais', 'Plantas', 'Fungos'], c: 'Animais'},
+                {p: 'Qual é o ponto de ebulição da água em graus Celsius?', r: ['100°C', '0°C', '50°C'], c: '100°C'},
+                {p: 'A ciência que estuda os fósseis é chamada de?', r: ['Paleontologia', 'Arqueologia', 'Geologia'], c: 'Paleontologia'},
+                {p: 'Quantos ossos tem o corpo humano adulto?', r: ['206', '300', '150'], c: '206'}
+            ],
+            'Artes': [
+                {p: 'Quem pintou a Mona Lisa?', r: ['Leonardo da Vinci', 'Van Gogh', 'Picasso'], c: 'Leonardo da Vinci'},
+                {p: 'Qual instrumento tem 6 cordas?', r: ['Violão', 'Flauta', 'Trompete'], c: 'Violão'},
+                {p: 'Qual foi o movimento artístico que valorizava a emoção e a natureza?', r: ['Romantismo', 'Cubismo', 'Impressionismo'], c: 'Romantismo'},
+                {p: 'Quem foi o famoso pintor que cortou a própria orelha?', r: ['Vincent van Gogh', 'Claude Monet', 'Salvador Dalí'], c: 'Vincent van Gogh'},
+                {p: 'A obra "O Grito" foi pintada por quem?', r: ['Edvard Munch', 'Pablo Picasso', 'Andy Warhol'], c: 'Edvard Munch'},
+                {p: 'Qual famosa escultura de Michelangelo mostra Davi?', r: ['Davi', 'Pietà', 'A Criação de Adão'], c: 'Davi'},
+                {p: 'Qual é o nome do pintor que criou o estilo "Cubismo"?', r: ['Pablo Picasso', 'Frida Kahlo', 'Leonardo da Vinci'], c: 'Pablo Picasso'},
+                {p: 'Qual dos seguintes é um tipo de dança clássica?', r: ['Balé', 'Samba', 'Tango'], c: 'Balé'}
+            ],
+            'Geografia': [
+                {p: 'Qual é a capital da França?', r: ['Paris', 'Lyon', 'Marselha'], c: 'Paris'},
+                {p: 'Qual é o maior oceano do planeta?', r: ['Pacífico', 'Atlântico', 'Índico'], c: 'Pacífico'},
+                {p: 'Qual é o maior país do mundo em área territorial?', r: ['Rússia', 'Canadá', 'China'], c: 'Rússia'},
+                {p: 'Qual o rio mais longo do mundo?', r: ['Rio Nilo', 'Rio Amazonas', 'Rio Yangtzé'], c: 'Rio Amazonas'},
+                {p: 'Qual o continente mais populoso?', r: ['Ásia', 'África', 'América'], c: 'Ásia'},
+                {p: 'Qual é o ponto mais alto da Terra?', r: ['Monte Everest', 'Monte Fuji', 'Pico da Neblina'], c: 'Monte Everest'},
+                {p: 'O deserto do Saara está localizado em qual continente?', r: ['África', 'Ásia', 'América do Sul'], c: 'África'},
+                {p: 'Qual país é famoso por suas pirâmides e a Esfinge?', r: ['Egito', 'México', 'Itália'], c: 'Egito'},
+                {p: 'O que é a linha do Equador?', r: ['Uma linha imaginária que divide a Terra em Norte e Sul', 'Uma linha que marca o ponto de maior altitude', 'Uma linha que delimita os fusos horários'], c: 'Uma linha imaginária que divide a Terra em Norte e Sul'}
+            ],
+            'Cultura Pop': [
+                {p: 'Quem canta "Thriller"?', r: ['Michael Jackson', 'Prince', 'Madonna'], c: 'Michael Jackson'},
+                {p: 'Em qual série aparece um personagem chamado Walter White?', r: ['Breaking Bad', 'Game of Thrones', 'Friends'], c: 'Breaking Bad'},
+                {p: 'Qual filme começa com a frase "Que a Força esteja com você"?', r: ['Star Wars', 'O Senhor dos Anéis', 'Matrix'], c: 'Star Wars'},
+                {p: 'Qual super-herói tem o nome de Clark Kent?', r: ['Superman', 'Batman', 'Homem-Aranha'], c: 'Superman'},
+                {p: 'Quem é a autora da saga Harry Potter?', r: ['J. K. Rowling', 'Stephenie Meyer', 'Suzanne Collins'], c: 'J. K. Rowling'},
+                {p: 'Qual banda de rock é conhecida por "Bohemian Rhapsody"?', r: ['Queen', 'Led Zeppelin', 'The Beatles'], c: 'Queen'},
+                {p: 'Em qual jogo de videogame o personagem Mario é um encanador?', r: ['Super Mario Bros.', 'Sonic the Hedgehog', 'The Legend of Zelda'], c: 'Super Mario Bros.'},
+                {p: 'Qual o nome do famoso detetive de Sherlock Holmes?', r: ['Sherlock Holmes', 'Dr. Watson', 'Moriarty'], c: 'Sherlock Holmes'}
+            ]
+        };
+        let categoriasDisponiveis = {};
+
+        function carregarPerguntas() {
+            // Carrega uma cópia das perguntas para que a original não seja modificada
+            categoriasDisponiveis = JSON.parse(JSON.stringify(categoriasBase));
+        }
+        carregarPerguntas();
+
+        const colors = {
+            'azul': '#2196F3',
+            'vermelho': '#f44336',
+            'verde': '#4CAF50',
+            'laranja': '#FFC107',
+            'roxo': '#9C27B0'
+        };
+        let jogadores = [];
+        let jogadorAtualIndex = 0;
+        let perguntaAtual = null;
+        let setorAtual = null;
+        let tempoRestante = 60;
+        let timerInterval = null;
+        let spinningInterval = null;
+        let tickInterval = null;
+        let rodadaAtual = 1;
+        const maxRodadas = 5; // Alterado para 5 rodadas
+
+        // WebAudio para sons simples (tick, acerto, erro, roleta)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playBeep(freq = 800, time = 0.08) {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sine';
+            o.frequency.value = freq;
+            g.gain.value = 0.12;
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start();
+            o.stop(audioCtx.currentTime + time);
+        }
+
+        function playTick() {
+            playBeep(1200, 0.03);
+        }
+
+        function playPass() {
+            playBeep(500, 0.1);
+            setTimeout(() => playBeep(450, 0.1), 120);
+        }
+
+        function playLoseAll() {
+            playBeep(220, 0.2);
+            setTimeout(() => playBeep(180, 0.3), 220);
+        }
+
+        function playSuccess() {
+            playBeep(1200, 0.12);
+            setTimeout(() => playBeep(1600, 0.12), 140);
+        }
+
+        function playError() {
+            playBeep(220, 0.18);
+        }
+
+        function playTimerTick() {
+            playBeep(200, 0.05);
+        }
+
+        function playTimerEnding() {
+            playBeep(500, 0.1);
+            setTimeout(() => playBeep(450, 0.1), 120);
+        }
+
+        // Inicialização do formulário de jogadores
+        const listaJogadoresEl = document.getElementById('lista-jogadores');
+
+        function buildPlayerInputs() {
+            listaJogadoresEl.innerHTML = '';
+            const qtd = Number(document.getElementById('qtd-jogadores').value);
+            for (let i = 1; i <= qtd; i++) {
+                const div = document.createElement('div');
+                div.style.marginBottom = '12px';
+                div.innerHTML = `<label>Jogador ${i} — Nome</label><input type="text" id="nome-${i}" placeholder="Nome do jogador ${i}" />`;
+                const selectColor = document.createElement('select');
+                selectColor.id = `cor-${i}`;
+                selectColor.style.marginTop = '8px';
+                Object.keys(colors).forEach(colorName => {
+                    const option = document.createElement('option');
+                    option.value = colorName;
+                    option.textContent = colorName.charAt(0).toUpperCase() + colorName.slice(1);
+                    selectColor.appendChild(option);
+                });
+                div.appendChild(selectColor);
+                listaJogadoresEl.appendChild(div);
+            }
+        }
+
+        document.getElementById('qtd-jogadores').addEventListener('change', buildPlayerInputs);
+        buildPlayerInputs();
+
+        // Placar UI
+        function atualizarPlacar() {
+            const tbody = document.querySelector('#placar-table tbody');
+            tbody.innerHTML = '';
+            jogadores.forEach((j, idx) => {
+                const row = document.createElement('tr');
+                if (idx === jogadorAtualIndex) {
+                    row.classList.add('active-player');
+                }
+                
+                let status = 'Jogando';
+                if (j.penalidade > 0) {
+                    status = `Penalidade (${j.penalidade} rodadas)`;
+                }
+
+                row.innerHTML = `
+                    <td>
+                        <div class="player-info">
+                            <div class="player-swatch" style="background-color: ${colors[j.cor]}"></div>
+                            <span>${j.nome}</span>
+                        </div>
+                    </td>
+                    <td class="money">R$ ${j.pontos.toLocaleString('pt-BR')}</td>
+                    <td>${j.jogadas}</td>
+                    <td>${status}</td>
+                `;
+                tbody.appendChild(row);
+            });
+            document.getElementById('jogador-atual-nome').textContent = jogadores[jogadorAtualIndex] ? jogadores[jogadorAtualIndex].nome : '—';
+            document.getElementById('turn-info').textContent = `Rodada ${rodadaAtual}/${maxRodadas}`;
+        }
+
+        function iniciarJogo() {
+            jogadores = [];
+            const qtd = Number(document.getElementById('qtd-jogadores').value);
+            if (qtd === 0) {
+                alert('Por favor, adicione pelo menos um jogador para começar o jogo.');
+                return;
+            }
+            for (let i = 1; i <= qtd; i++) {
+                const nome = document.getElementById(`nome-${i}`).value || `Jogador ${i}`;
+                const cor = document.getElementById(`cor-${i}`).value;
+                jogadores.push({nome, cor, pontos: 0, jogadas: 0, penalidade: 0});
+            }
+            carregarPerguntas(); // Recarrega todas as perguntas no início do jogo
+            jogadorAtualIndex = 0;
+            rodadaAtual = 1;
+            document.getElementById('tela-cadastro').style.display = 'none';
+            document.getElementById('game-container').style.display = 'flex';
+            document.getElementById('tela-resultado').style.display = 'none';
+            atualizarPlacar();
+            atualizarCorDoFundo();
+            falar('Que a sorte esteja com você! Vamos começar a primeira rodada.');
+        }
+
+        function resetGame() {
+            location.reload();
+        }
+
+        function atualizarCorDoFundo() {
+            if (jogadores.length > 0) {
+                document.documentElement.style.setProperty('--player-color-bg', colors[jogadores[jogadorAtualIndex].cor]);
+            }
+        }
+
+        function verificarFimDeJogo() {
+            if (rodadaAtual > maxRodadas) {
+                falar('O jogo terminou! Vamos ver quem venceu.');
+                setTimeout(() => {
+                    const vencedor = jogadores.reduce((prev, curr) => (prev.pontos > curr.pontos) ? prev : curr);
+                    exibirResultados(vencedor);
+                }, 2000);
+                return true;
+            }
+            return false;
+        }
+
+        function exibirResultados(vencedor) {
+            document.getElementById('game-container').style.display = 'none';
+            document.getElementById('tela-cadastro').style.display = 'none';
+            document.getElementById('tela-resultado').style.display = 'flex';
+            document.getElementById('vencedor-nome').textContent = `Parabéns, ${vencedor.nome}!`;
+            document.getElementById('vencedor-pontos').textContent = `Você venceu com R$ ${vencedor.pontos.toLocaleString('pt-BR')} pontos!`;
+        }
+
+        function gerarCertificadoPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const vencedor = jogadores.reduce((prev, curr) => (prev.pontos > curr.pontos) ? prev : curr);
+            const corVencedor = colors[vencedor.cor];
+
+            // Adiciona a faixa colorida no topo
+            doc.setFillColor(corVencedor);
+            doc.rect(0, 0, doc.internal.pageSize.width, 30, 'F');
+            
+            // Título do certificado
+            doc.setFontSize(22);
+            doc.setTextColor('#FFFFFF'); // Cor branca para o título
+            doc.text('Certificado de Vitória', doc.internal.pageSize.width / 2, 20, { align: 'center' });
+            
+            // Resto do texto (em preto)
+            doc.setTextColor('#000000');
+            doc.setFontSize(16);
+            doc.text('Este certificado é concedido a', doc.internal.pageSize.width / 2, 50, { align: 'center' });
+            
+            doc.setFontSize(30);
+            doc.setTextColor(corVencedor); // Nome do vencedor na cor dele
+            doc.text(vencedor.nome, doc.internal.pageSize.width / 2, 70, { align: 'center' });
+
+            doc.setTextColor('#000000');
+            doc.setFontSize(16);
+            doc.text('Por ter vencido a Roleta do Conhecimento!', doc.internal.pageSize.width / 2, 90, { align: 'center' });
+            doc.text(`Total de Pontos: R$ ${vencedor.pontos.toLocaleString('pt-BR')}`, doc.internal.pageSize.width / 2, 110, { align: 'center' });
+
+            doc.setFontSize(12);
+            doc.text('Parabéns pela sua dedicação e conhecimento!', doc.internal.pageSize.width / 2, 130, { align: 'center' });
+            doc.text(`Data: ${new Date().toLocaleDateString('pt-BR')}`, doc.internal.pageSize.width / 2, 150, { align: 'center' });
+
+            doc.save('certificado-roleta-do-conhecimento.pdf');
+        }
+
+        // --- Roleta ---
+        const roletaEl = document.getElementById('roleta');
+
+        function girarRoleta() {
+            if (!jogadores.length) {
+                alert('Inicie o jogo primeiro.');
+                return;
+            }
+            if (verificarFimDeJogo()) return;
+
+            // Pular jogadores penalizados
+            while (jogadores[jogadorAtualIndex].penalidade > 0) {
+                jogadores[jogadorAtualIndex].penalidade--;
+                falar(`${jogadores[jogadorAtualIndex].nome} está em penalidade. Pulando para o próximo jogador.`);
+                proximoTurno(true);
+                if (verificarFimDeJogo()) return;
+            }
+
+            document.getElementById('girar-btn').disabled = true;
+            const voltas = Math.floor(Math.random() * 3) + 3; // 3-5 voltas
+            const anguloAleatorio = Math.floor(Math.random() * 360);
+            const angulo = voltas * 360 + anguloAleatorio;
+            roletaEl.style.transition = 'transform 4s cubic-bezier(.2,.9,.2,1)';
+            roletaEl.style.transform = `rotate(${angulo}deg)`;
+
+            let tickSpeed = 80;
+            let t = 0;
+            spinningInterval = setInterval(() => {
+                playTick();
+                t++;
+                if (t > 60) clearInterval(spinningInterval);
+            }, tickSpeed);
+
+            setTimeout(() => {
+                clearInterval(spinningInterval);
+                document.getElementById('girar-btn').disabled = false;
+                const setorIndex = Math.floor(((360 - (anguloAleatorio % 360)) / 360) * setores.length) % setores.length;
+                setorAtual = setores[setorIndex];
+                document.getElementById('resultado-setor').textContent = setorAtual.label;
+                document.getElementById('valor-setor').textContent = setorAtual.value === 'loseAll' ? 'Perde Tudo' : (setorAtual.value === 'pass' ? 'Passa Vez' : `R$ ${setorAtual.value}`);
+
+                if (setorAtual.value === 'pass') {
+                    playPass();
+                    falar(`Setor: passar a vez. É a vez do próximo jogador.`);
+                    proximoTurno();
+                } else if (setorAtual.value === 'loseAll') {
+                    playLoseAll();
+                    falar(`Setor: perde tudo! Que pena, ${jogadores[jogadorAtualIndex].nome}, você perdeu todo o seu dinheiro! E fica 2 rodadas sem jogar.`);
+                    jogadores[jogadorAtualIndex].pontos = 0;
+                    jogadores[jogadorAtualIndex].penalidade = 2;
+                    proximoTurno();
+                } else {
+                    exibirPerguntaAleatoria();
+                }
+            }, 4200);
+        }
+
+        // --- Perguntas ---
+        function exibirPerguntaAleatoria() {
+            const chaves = Object.keys(categoriasDisponiveis).filter(key => categoriasDisponiveis[key].length > 0);
+            if (chaves.length === 0) {
+                falar('Não há mais perguntas disponíveis. O jogo continuará para os outros jogadores.');
+                proximoTurno();
+                return;
+            }
+
+            const categoria = chaves[Math.floor(Math.random() * chaves.length)];
+            const lista = categoriasDisponiveis[categoria];
+            const perguntaIndex = Math.floor(Math.random() * lista.length);
+            perguntaAtual = lista[perguntaIndex];
+
+            // Remove a pergunta da lista para evitar repetição
+            categoriasDisponiveis[categoria].splice(perguntaIndex, 1);
+
+            document.getElementById('pergunta-area').style.display = 'block';
+            document.getElementById('categoria-pergunta').textContent = categoria;
+            document.getElementById('pergunta-texto').textContent = perguntaAtual.p;
+
+            const opcoes = [...perguntaAtual.r];
+            if (!opcoes.includes(perguntaAtual.c)) opcoes.push(perguntaAtual.c);
+            shuffleArray(opcoes);
+
+            const respostaArea = document.getElementById('resposta-area');
+            respostaArea.innerHTML = '';
+            opcoes.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.textContent = opt;
+                btn.onclick = () => verificarResposta(opt);
+                respostaArea.appendChild(btn);
+            });
+
+            document.getElementById('valor-setor').textContent = setorAtual.value === 'loseAll' ? 'Perde Tudo' : `R$ ${setorAtual.value}`;
+            ouvirPergunta();
+            iniciarTimer(60);
+        }
+
+        function iniciarTimer(segundos) {
+            clearInterval(timerInterval);
+            clearInterval(tickInterval);
+            tempoRestante = segundos;
+            document.getElementById('timer').textContent = `00:${String(tempoRestante).padStart(2, '0')}`;
+            tickInterval = setInterval(() => {
+                tempoRestante--;
+                document.getElementById('timer').textContent = `00:${String(tempoRestante).padStart(2, '0')}`;
+                if (tempoRestante > 0 && tempoRestante <= 10) {
+                    playTimerEnding();
+                } else if (tempoRestante > 10) {
+                    playTimerTick();
+                }
+                if (tempoRestante <= 0) {
+                    clearInterval(tickInterval);
+                    clearInterval(timerInterval);
+                    timeoutResposta();
+                }
+            }, 1000);
+        }
+
+        function timeoutResposta() {
+            playError();
+            falar('Tempo esgotado! Que pena, o tempo acabou.');
+            perguntaAtual = null;
+            document.getElementById('pergunta-area').style.display = 'none';
+            proximoTurno();
+        }
+
+        function verificarResposta(resposta) {
+            clearInterval(tickInterval);
+            if (!perguntaAtual) return;
+            const correta = perguntaAtual.c;
+            if (resposta === correta) {
+                playSuccess();
+                const ganho = Number(setorAtual.value) || 0;
+                jogadores[jogadorAtualIndex].pontos += ganho;
+                falar(`Resposta correta! Você ganhou ${ganho} reais. A vez continua com você.`);
+                jogadores[jogadorAtualIndex].jogadas++;
+                document.getElementById('pergunta-area').style.display = 'none';
+                perguntaAtual = null;
+                atualizarPlacar();
+            } else {
+                playError();
+                falar(`Resposta incorreta. A resposta certa era ${correta}. A vez passa para o próximo jogador.`);
+                perguntaAtual = null;
+                document.getElementById('pergunta-area').style.display = 'none';
+                proximoTurno();
+            }
+        }
+
+        function passarVez() {
+            playPass();
+            falar('Você optou por passar a vez. É o turno do próximo jogador.');
+            perguntaAtual = null;
+            document.getElementById('pergunta-area').style.display = 'none';
+            proximoTurno();
+        }
+
+        function proximoTurno(pulou) {
+            if (!pulou) {
+                jogadores[jogadorAtualIndex].jogadas++;
+            }
+            const jogadorAnterior = jogadorAtualIndex;
+            jogadorAtualIndex = (jogadorAtualIndex + 1) % jogadores.length;
+            if (jogadorAtualIndex === 0 && jogadorAnterior === jogadores.length -1) {
+                rodadaAtual++;
+            }
+            atualizarPlacar();
+            atualizarCorDoFundo();
+            verificarFimDeJogo();
+        }
+
+        function shuffleArray(a) {
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]]
+            }
+        }
+
+        // --- TTS com voz feminina preferencial ---
+        let voices = [];
+
+        function loadVoices() {
+            voices = speechSynthesis.getVoices();
+        }
+
+        speechSynthesis.onvoiceschanged = loadVoices;
+        loadVoices();
+
+        function chooseFemaleVoice() {
+            const preferidas = voices.filter(v => /Google|Brasil|Portuguese|Português/i.test(v.name));
+            if (preferidas.length) return preferidas.find(v => /female|Feminino|Maria|Voz/i.test(v.name)) || preferidas[0];
+            const pt = voices.find(v => /pt-|portuguese|português|Brazil/i.test(v.lang + v.name + v.voiceURI));
+            if (pt) return pt;
+            return voices[0] || null;
+        }
+
+        function speakText(text) {
+            if (!('speechSynthesis' in window)) return;
+            const utter = new SpeechSynthesisUtterance(text);
+            const v = chooseFemaleVoice();
+            if (v) utter.voice = v;
+            utter.lang = 'pt-BR';
+            speechSynthesis.cancel();
+            speechSynthesis.speak(utter);
+        }
+
+        function falar(text) {
+            speakText(text);
+        }
+
+        function playIntro() {
+            const intro = `Bem vindos à Roleta do Conhecimento. As regras são simples: gire a roleta para ganhar dinheiro, perder tudo ou passar a vez. Você tem sessenta segundos para responder a cada pergunta. Se errar, a vez passa para o próximo jogador. Se cair no 'perde tudo', você zera seus pontos e fica duas rodadas sem jogar. O jogo dura 5 rodadas, e o vencedor é quem tiver mais dinheiro no final. Boa sorte!`;
+            falar(intro);
+        }
+
+        function ouvirPergunta() {
+            if (perguntaAtual) falar('Sua pergunta é: ' + perguntaAtual.p);
+        }
+
+        window.onload = () => {
+            setTimeout(() => loadVoices(), 200);
+        }
+    </script>
+</body>
+</html>
